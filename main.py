@@ -7,6 +7,7 @@ from downloader import DataDownloader
 from returns import ReturnEngine
 from liquidity import LiquidityEngine
 from ranking import RankingEngine
+from fundamentals import FundamentalEngine  # <-- 1. Import added
 
 # The RS rank is relative (top ~10% of the liquid pool), so the strong-stock count should stay
 # roughly stable from day to day. Far fewer means the data is broken, not that the market is weak.
@@ -21,6 +22,7 @@ class MomentumScanner:
         self.return_engine = ReturnEngine()
         self.liquidity_engine = LiquidityEngine()
         self.ranking_engine = RankingEngine()
+        self.fundamental_engine = FundamentalEngine()  # <-- 2. Initialize engine here
 
     def save_last_updated_time(self):
         """Saves current timestamp in Indian Standard Time (IST)."""
@@ -103,11 +105,20 @@ class MomentumScanner:
         strong_file = config.STRONG_STOCKS_FILE
         strong_df.to_csv(strong_file, index=False)
 
+        # <-- 3. Run Fundamental Engine on technically strong stocks and save CSV
+        print("\n==============================")
+        print("STEP 6: FUNDAMENTAL FILTER (TECHNO-FUNDAMENTAL)")
+        print("==============================")
+        tech_fund_df = self.fundamental_engine.run(strong_df)
+        tech_fund_file = config.TECH_FUND_STOCKS_FILE
+        tech_fund_df.to_csv(tech_fund_file, index=False)
+
         # Save execution timestamp
         self.save_last_updated_time()
 
         print(f"Saved all stocks → {all_file}")
-        print(f"Saved strong stocks → {strong_file}")
+        print(f"Saved strong technical stocks ({len(strong_df)}) → {strong_file}")
+        print(f"Saved techno-fundamental stocks ({len(tech_fund_df)}) → {tech_fund_file}")
         print("\n==============================")
         print("SCAN COMPLETE")
         print("==============================")
