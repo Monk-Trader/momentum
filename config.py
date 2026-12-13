@@ -52,3 +52,16 @@ UNIVERSE_FILE = RESOURCE_DIR / "universe.csv"
 ALL_STOCKS_FILE = OUTPUT_DIR / "all_stocks.csv"
 STRONG_STOCKS_FILE = OUTPUT_DIR / "strong_stocks.csv"
 LOG_FILE = LOG_DIR / "scanner.log"
+
+# Fundamental Filters (No P/E)
+FUND_MIN_ROE = 0.15            # 15%
+FUND_MIN_ROCE = 0.15           # 15%
+FUND_MIN_OPM = 0.12            # 12%
+FUND_MIN_REV_GROWTH = 0.10     # 10%
+FUND_MIN_EPS_GROWTH = 0.10     # 10%
+FUND_MAX_DTE = 1.0             # < 1.0
+FUND_MIN_INT_COV = 3.0         # > 3x
+FUND_MIN_CURRENT_RATIO = 1.2   # > 1.2
+FUND_MAX_PEG = 2             # <= 1.5 (when available)
+
+TECH_FUND_STOCKS_FILE = OUTPUT_DIR / "techno_fundamental_stocks.csv"
