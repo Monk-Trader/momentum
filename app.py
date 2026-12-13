@@ -1,6 +1,8 @@
 import json
-import pandas as pd
+from datetime import datetime
 from pathlib import Path
+from zoneinfo import ZoneInfo
+import pandas as pd
 import streamlit as st
 from gold_ratio import (
     render_gold_copper_widget,
@@ -75,7 +77,6 @@ with right_section:
         universe_file = Path("universe.csv")
 
     total_universe = "N/A"
-
     if universe_file.exists():
         try:
             universe_df = pd.read_csv(universe_file)
@@ -84,47 +85,67 @@ with right_section:
         except Exception:
             total_universe = "N/A"
 
-    # Locate scanner output data file
-    # Locate scanner output data file (Prioritize output/ folder first)
-    data_file = Path("output/strong_stocks.csv")
-    if not data_file.exists():
-        data_file = Path("strong_stocks.csv")
+    # Locate Technically Strong output file (Prioritize output/ folder first)
+    tech_file = Path("output/strong_stocks.csv")
+    if not tech_file.exists():
+        tech_file = Path("strong_stocks.csv")
 
+    if tech_file.exists():
+        try:
+            tech_df = pd.read_csv(tech_file)
+        except Exception:
+            tech_df = pd.DataFrame()
+    else:
+        tech_df = pd.DataFrame()
 
+    # Locate Techno-Fundamental output file (Prioritize output/ folder first)
+    tf_file = Path("output/techno_fundamental_stocks.csv")
+    if not tf_file.exists():
+        tf_file = Path("techno_fundamental_stocks.csv")
 
-    # Display metrics side by side
-    m_col1, m_col2 = st.columns(2)
+    if tf_file.exists():
+        try:
+            tf_df = pd.read_csv(tf_file)
+        except Exception:
+            tf_df = pd.DataFrame()
+    else:
+        tf_df = pd.DataFrame()
+
+    # Display 3 summary metrics side by side
+    m_col1, m_col2, m_col3 = st.columns(3)
 
     with m_col1:
         st.metric("Total Stock Universe", total_universe)
 
     with m_col2:
-        if data_file.exists():
-            try:
-                df = pd.read_csv(data_file)
-                st.metric("Total Strong Stocks Found", len(df))
-            except Exception:
-                df = pd.DataFrame()
-                st.metric("Total Strong Stocks Found", 0)
-        else:
-            df = pd.DataFrame()
-            st.metric("Total Strong Stocks Found", 0)
+        st.metric("Technically Strong", len(tech_df))
+
+    with m_col3:
+        st.metric("Techno-Fundamental Strong", len(tf_df))
 
     st.write("")
 
-  
-  
-    
-    # Display interactive data table
-    if not df.empty:
-        st.dataframe(df, use_container_width=True, hide_index=True)
-    else:
-        st.warning("No generated scanner output found yet.")
+    # Tabbed tables: Techno-Fundamental vs Pure Technical Momentum
+    tab_tf, tab_tech = st.tabs([
+        "Techno-Fundamental Strong",
+        "Technically Strong (All Momentum)",
+    ])
+
+    with tab_tf:
+        if not tf_df.empty:
+            st.dataframe(tf_df, use_container_width=True, hide_index=True)
+        else:
+            st.info("Techno-fundamental results will appear here after the next scanner run.")
+
+    with tab_tech:
+        if not tech_df.empty:
+            st.dataframe(tech_df, use_container_width=True, hide_index=True)
+        else:
+            st.warning("No generated scanner output found yet.")
 
     # ==========================================
     # DISPLAY LAST UPDATED TIMESTAMP BELOW TABLE
     # ==========================================
-    # Prioritize output/ folder for timestamp
     timestamp_file = Path("output/last_updated.json")
     if not timestamp_file.exists():
         timestamp_file = Path("last_updated.json")
@@ -137,12 +158,8 @@ with right_section:
             st.caption(f"🕒 **Updated on:** {last_updated}")
         except Exception:
             st.caption("🕒 **Updated on:** Timestamp unavailable")
-    elif data_file.exists():
-        # Fallback: Use file modified time from strong_stocks.csv
-        from datetime import datetime
-        from zoneinfo import ZoneInfo
-        
-        mtime = data_file.stat().st_mtime
+    elif tech_file.exists():
+        mtime = tech_file.stat().st_mtime
         last_updated_dt = datetime.fromtimestamp(mtime, tz=ZoneInfo("Asia/Kolkata"))
         fallback_str = last_updated_dt.strftime("%B %d, %Y at %I:%M %p IST")
         st.caption(f"🕒 **Updated on:** {fallback_str}")
